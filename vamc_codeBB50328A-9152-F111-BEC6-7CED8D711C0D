@@ -1,0 +1,67 @@
+function createTimelineNoteOnSave(executionContext) {
+
+    var formContext = executionContext.getFormContext();
+
+    // Get Current Record ID
+    var recordId = formContext.data.entity.getId().replace(/[{}]/g, "");
+
+    // =========================
+    // Get Field Values
+    // =========================
+
+    var loanAmount = formContext.getAttribute("vamc_loanamount")?.getValue();
+    var emi = formContext.getAttribute("vamc_emi")?.getValue();
+    var interestRate = formContext.getAttribute("vamc_interestrate")?.getValue();
+
+    // Choice fields
+    var riskLevel = formContext.getAttribute("vamc_risklevel")?.getText();
+    var approvalStatus = formContext.getAttribute("vamc_approvalstatus")?.getText();
+
+    // Primary Name Column
+    var name = formContext.getAttribute("vamc_name")?.getValue();
+
+    // System Status
+    var stateCode = formContext.getAttribute("statecode")?.getText();
+
+    // Custom Status
+    var customStatus = formContext.getAttribute("vamc_status")?.getText();
+
+    // Owner Lookup
+    var ownerLookup = formContext.getAttribute("ownerid")?.getValue();
+    var ownerName = ownerLookup ? ownerLookup[0].name : "";
+
+    // =========================
+    // Build Timeline Note Text
+    // =========================
+
+    var noteText =
+        "Loan Application Summary\n\n" +
+        "Name: " + (name || "") + "\n" +
+        "Loan Amount: " + (loanAmount || "") + "\n" +
+        "Interest Rate: " + (interestRate || "") + "\n" +
+        "EMI: " + (emi || "") + "\n" +
+        "Risk Level: " + (riskLevel || "") + "\n" +
+        "Approval Status: " + (approvalStatus || "") + "\n" +
+        "System Status: " + (stateCode || "") + "\n" +
+        "Custom Status: " + (customStatus || "") + "\n" +
+        "Owner: " + (ownerName || "");
+
+    // =========================
+    // Create Timeline Note
+    // =========================
+
+    var annotation = {
+        subject: "Loan Application Updated",
+        notetext: noteText,
+        "objectid_vamc_loanapplication@odata.bind": "/vamc_loanapplications(" + recordId + ")"
+    };
+
+    Xrm.WebApi.createRecord("annotation", annotation).then(
+        function success(result) {
+            console.log("Timeline note created successfully");
+        },
+        function (error) {
+            console.log("Error creating timeline note: " + error.message);
+        }
+    );
+}
